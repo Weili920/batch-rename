@@ -121,6 +121,15 @@ static void TestNames() {
   CHECK(folder == L"\\\\server\\share\\x" && name == L"y");
   SplitPath(L"plain", folder, name);
   CHECK(folder.empty() && name == L"plain");
+
+  // A new name in a file's folder: a drive root keeps one backslash, so a file renamed to its own
+  // name gets its own path back (main.cpp compares paths to see which names the list gives up).
+  CHECK(JoinPath(L"C:\\a", L"b.txt") == L"C:\\a\\b.txt" && JoinPath(L"C:\\", L"b.txt") == L"C:\\b.txt");
+  CHECK(JoinPath(L"", L"b.txt") == L"b.txt");
+  for (const wchar_t* p : {L"C:\\a\\b.txt", L"C:\\b.txt", L"\\\\server\\share\\y.txt"}) {
+    SplitPath(p, folder, name);
+    CHECK(JoinPath(folder, name) == p);
+  }
 }
 
 static void TestExif() {

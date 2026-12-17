@@ -120,6 +120,14 @@ inline void SplitPath(std::wstring_view path, std::wstring& folder, std::wstring
   name = path.substr(slash + 1);
 }
 
+// SplitPath's other way: "C:\a" and "b.txt" -> "C:\a\b.txt"; a root adds no second backslash
+// ("C:\" -> "C:\b.txt"), so a path split and joined again is the same path.
+inline std::wstring JoinPath(std::wstring_view folder, std::wstring_view name) {
+  std::wstring path(folder);
+  if (!path.empty() && path.back() != L'\\' && path.back() != L'/') path += L'\\';
+  return path += name;
+}
+
 // ---------- EXIF ----------
 namespace exif {
 struct Reader {

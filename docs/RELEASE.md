@@ -1,12 +1,5 @@
-First release of Batch Rename: rename many files at once, seeing every new name first.
+A fix for files at the top of a drive.
 
-- Add files by dropping them (or folders) on the window, with the Add buttons, or from File Explorer's Send to.
-- Find and replace, as plain text or a regular expression, with or without the extension.
-- A name template with the old name, a number (start, step, digits), the date a photo was taken (EXIF) or the file was changed, and the folder's name.
-- Lowercase, UPPERCASE or Title Case for the name, and lower or upper case for the extension.
-- Number files as added, by name, by photo date, by date changed or by size.
-- The list shows each new name as you type; clashes and names Windows refuses are marked and skipped.
-- Never overwrites a file; names can be swapped; Undo takes the last rename back, even after closing the app.
-- English or Traditional Chinese, following Windows.
+- Files right in a drive's root (such as `E:\photo.JPG` on a USB stick) can now be renamed when only the case changes, or when they take a name another file in the list gives up (swaps, renumbering). Before, Rename refused them with "A file with this name appeared in the folder".
 
-**To run:** download `batch-rename.exe` and open it; nothing to install. It needs Windows 10 or 11 (x64) with the Microsoft Edge WebView2 Runtime, which Windows 11 already has. Windows SmartScreen may warn about an unknown publisher because the exe isn't signed: click "More info", then "Run anyway".
+**To run:** download `batch-rename.exe` and open it; nothing to install. To update, close the app and replace the old exe: the settings, the last rules and Undo are kept in `%LOCALAPPDATA%\BatchRename`. Windows SmartScreen may warn about an unknown publisher because the exe isn't signed: click "More info", then "Run anyway".

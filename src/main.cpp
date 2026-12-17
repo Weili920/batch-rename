@@ -390,7 +390,7 @@ std::vector<core::Result> MoveAll(const std::vector<std::pair<std::wstring, std:
       continue;
     }
     for (int k = 0; k < 20; k++) {
-      tmp[i] = FolderOf(from) + L"\\~rename-" + stamp + L"-" + std::to_wstring(i) + (k ? L"-" + std::to_wstring(k) : L"") + L".tmp";
+      tmp[i] = core::JoinPath(FolderOf(from), L"~rename-" + stamp + L"-" + std::to_wstring(i) + (k ? L"-" + std::to_wstring(k) : L"") + L".tmp");
       if (MoveFileExW(from.c_str(), tmp[i].c_str(), 0)) break;
       const DWORD e = GetLastError();
       tmp[i].clear();
@@ -424,7 +424,7 @@ void Rename(const std::string& json) {
     for (const core::JValue& m : v.items)
       if (m.isArray && m.items.size() == 2 && !m.items[0].isArray && !m.items[1].isArray) {
         const std::wstring from = Wide(m.items[0].str);
-        moves.push_back({from, FolderOf(from) + L"\\" + Wide(m.items[1].str)});
+        moves.push_back({from, core::JoinPath(FolderOf(from), Wide(m.items[1].str))});
       }
   const std::vector<core::Result> rs = MoveAll(moves);
   std::vector<core::Move> done;
