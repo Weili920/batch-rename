@@ -9,52 +9,314 @@
     --bg: #0e1014;           /* = main.cpp kBg */
     --card: #1b1e25;
     --line: #2a2e36;
+    --field: #12141a;
     --ink: #e8ebf0;
-    --muted: #8a909b;
-    --accent: #3d7fe0;
+    --muted: #969ca8;
+    --accent: #4f8ff0;
+    --button: #2f6fd0;
+    --good: #46c98b;
+    --bad: #f0686a;
+    --warn: #e8b04a;
   }
   * { box-sizing: border-box; }
   html, body { height: 100%; }
   body { margin: 0; display: flex; flex-direction: column; background: var(--bg); color: var(--ink); cursor: default;
-         -webkit-user-select: none; user-select: none;
-         font: 14px/1.5 "Segoe UI Variable Text", "Segoe UI", "Microsoft JhengHei UI", "Microsoft JhengHei", sans-serif; }
+         -webkit-user-select: none; user-select: none; overflow: hidden;
+         font: 14px/1.45 "Segoe UI Variable Text", "Segoe UI", "Microsoft JhengHei UI", "Microsoft JhengHei", sans-serif; }
   body.loading { visibility: hidden; }
   button, input, select { font: inherit; color: inherit; }
   [hidden] { display: none !important; }
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 18px; }
-  header h1 { margin: 0; font-size: 16px; font-weight: 650; }
-  main { flex: 1; display: grid; place-items: center; padding: 20px; }
-  .card { max-width: 460px; padding: 22px 24px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); text-align: center; }
-  .card h2 { margin: 0 0 6px; font-size: 20px; }
-  .card p { margin: 0; color: var(--muted); }
-  select { padding: 5px 9px; border-radius: 8px; border: 1px solid var(--line); background: #15181d; cursor: pointer; }
+  svg.i { width: 17px; height: 17px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  h2 { margin: 0; font-size: 13px; font-weight: 600; color: var(--muted); }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 6px 12px; border-radius: 8px;
+         border: 1px solid var(--line); background: #232730; cursor: pointer; white-space: nowrap; }
+  .btn:hover { background: #2b303b; }
+  .btn:disabled { opacity: .45; cursor: default; }
+  .btn:disabled:hover { background: #232730; }
+  .btn.primary { background: var(--button); border-color: var(--button); color: #fff; font-weight: 600; }
+  .btn.primary:hover { background: #3a7ce0; }
+  .btn.primary:disabled:hover { background: var(--button); }
+  .btn.icon { padding: 6px; }
+  .btn.quiet { background: transparent; border-color: transparent; color: var(--muted); }
+  .btn.quiet:hover { background: #232730; color: var(--ink); }
+  input[type=text], input[type=number], select { padding: 5px 9px; border-radius: 8px; border: 1px solid var(--line); background: var(--field); min-width: 0; }
+  input[type=text] { -webkit-user-select: text; user-select: text; }
+  input.bad { border-color: var(--bad); }
+  select { cursor: pointer; }
   select option { background: var(--card); }
+
+  header { display: flex; align-items: center; gap: 8px; padding: 12px 18px; }
+  header h1 { margin: 0 auto 0 0; font-size: 16px; font-weight: 650; }
+  main { flex: 1; min-height: 0; display: grid; grid-template-columns: 330px minmax(0, 1fr); gap: 14px; padding: 0 18px 18px; }
+  .card { border-radius: 14px; background: var(--card); border: 1px solid var(--line); min-width: 0; min-height: 0; }
+
+  /* the rules */
+  #rules { overflow-y: auto; padding: 14px 16px; }
+  .sect + .sect { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
+  .sect h2 { margin-bottom: 8px; }
+  .field { display: grid; gap: 4px; margin-bottom: 8px; }
+  .field > span { color: var(--muted); font-size: 12.5px; }
+  .field input[type=text], .field select { width: 100%; }
+  .check { display: flex; align-items: center; gap: 8px; margin-top: 5px; cursor: pointer; }
+  .check input { width: 16px; height: 16px; margin: 0; accent-color: var(--accent); }
+  .row3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .row3 input { width: 100%; }
+  .row2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .tokens { display: flex; flex-wrap: wrap; gap: 5px; margin: 2px 0 8px; }
+  .tokens button { padding: 2px 8px; border-radius: 6px; border: 1px solid var(--line); background: var(--field); color: var(--muted); cursor: pointer;
+                   font: 12.5px/1.5 Consolas, "Cascadia Mono", monospace; }
+  .tokens button:hover { color: var(--ink); border-color: #3a404c; }
+  .hint { margin: 2px 0 0; color: var(--muted); font-size: 12px; }
+  .err { margin: 4px 0 0; color: var(--bad); font-size: 12.5px; }
+  #template, #find, #replace { font-family: Consolas, "Cascadia Mono", "Microsoft JhengHei UI", monospace; }
+
+  /* the list */
+  #listCard { display: flex; flex-direction: column; overflow: hidden; position: relative; }
+  .bar { display: flex; align-items: center; gap: 10px; padding: 10px 12px 10px 16px; border-bottom: 1px solid var(--line); }
+  #summary { margin-right: auto; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #summary b { color: var(--ink); font-weight: 600; }
+  #summary .bad { color: var(--bad); }
+  .scroll { flex: 1; min-height: 0; overflow: auto; }
+  table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  th { position: sticky; top: 0; z-index: 1; background: var(--card); text-align: left; font-weight: 600; font-size: 12.5px; color: var(--muted);
+       padding: 7px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  td { padding: 5px 8px; border-bottom: 1px solid #22262e; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; vertical-align: middle; }
+  col.c-on { width: 36px; }
+  col.c-x { width: 34px; }
+  td.on, th.on { text-align: center; padding: 0; }
+  td.on input, th.on input { width: 15px; height: 15px; margin: 0; vertical-align: middle; accent-color: var(--accent); }
+  td .folder { display: block; font-size: 11.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; }
+  tr.off td.old, tr.off td.new { opacity: .45; }
+  td.new { color: var(--accent); }
+  tr.same td.new { color: var(--muted); }
+  tr.bad td.new { color: var(--bad); }
+  td.new .why { display: block; font-size: 11.5px; color: var(--bad); overflow: hidden; text-overflow: ellipsis; }
+  tr.same td.new .why, tr.off td.new .why { color: var(--muted); }
+  td.x { padding: 0; text-align: center; }
+  td.x button { visibility: hidden; padding: 3px; border: 0; border-radius: 6px; background: transparent; color: var(--muted); cursor: pointer; }
+  tr:hover td.x button, td.x button:focus-visible { visibility: visible; }
+  td.x button:hover { background: #2b303b; color: var(--ink); }
+  td.x svg { width: 14px; height: 14px; }
+  .more { padding: 10px 16px; color: var(--muted); font-size: 12.5px; }
+  .empty { flex: 1; display: grid; place-content: center; justify-items: center; gap: 10px; padding: 30px; text-align: center; color: var(--muted); }
+  .empty svg { width: 46px; height: 46px; stroke-width: 1.5; color: #4a515e; }
+  .empty b { color: var(--ink); font-size: 15px; font-weight: 600; }
+  .dropzone { position: absolute; inset: 0; z-index: 3; display: none; place-content: center; border: 2px dashed var(--accent); border-radius: 14px;
+              background: rgba(47, 111, 208, .14); color: var(--ink); font-weight: 600; pointer-events: none; }
+  body.dragging .dropzone { display: grid; }
+
+  /* toast and dialogs */
+  #toast { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); max-width: calc(100% - 24px); padding: 7px 14px;
+           border-radius: 9px; background: #262b35; border: 1px solid var(--line); box-shadow: 0 6px 24px rgba(0,0,0,.45);
+           z-index: 9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #toast.bad { background: #3a1f22; border-color: rgba(240,104,106,.5); }
+  .overlay { position: fixed; inset: 0; z-index: 5; display: grid; place-items: center; padding: 12px; background: rgba(5,6,8,.62); }
+  .dialog { width: 100%; max-width: 440px; max-height: 100%; overflow-y: auto; padding: 18px 20px; border-radius: 14px;
+            background: var(--card); border: 1px solid var(--line); box-shadow: 0 12px 40px rgba(0,0,0,.5); }
+  .dialog h2 { margin-bottom: 14px; font-size: 16px; color: var(--ink); }
+  .dialog .field { margin-bottom: 12px; }
+  .dialog select { min-width: 180px; justify-self: start; }
+  .dfoot { display: flex; align-items: center; gap: 8px; margin-top: 18px; }
+  .dfoot .about { margin-right: auto; color: var(--muted); font-size: 12.5px; }
+  .confirm p { margin: 0 0 16px; }
+  .confirm .dfoot { justify-content: flex-end; margin-top: 0; }
+
+  @media (max-width: 900px) {
+    main { grid-template-columns: 290px minmax(0, 1fr); }
+    header .label { display: none; }
+  }
 </style>
 </head>
 <body class="loading">
 <header>
   <h1 data-t="appName"></h1>
-  <select id="lang" aria-label="Language">
-    <option value="auto" data-t="langAuto"></option>
-    <option value="en">English</option>
-    <option value="zh-TW">繁體中文</option>
-  </select>
+  <button class="btn" id="addFiles" data-tip="addFiles"><svg class="i" viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M12 12v6M9 15h6"/></svg><span class="label" data-t="addFiles"></span></button>
+  <button class="btn" id="addFolders" data-tip="addFolders"><svg class="i" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 10v6M9 13h6"/></svg><span class="label" data-t="addFolders"></span></button>
+  <button class="btn quiet" id="undo" data-tip="undoTip"><svg class="i" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg><span class="label" data-t="undo"></span></button>
+  <button class="btn quiet icon" id="openSettings" data-tip="settings">
+    <svg class="i" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>
+  </button>
 </header>
+
 <main>
-  <div class="card">
-    <h2 id="hello"></h2>
-    <p data-t="startHere"></p>
-  </div>
+  <section class="card" id="rules">
+    <div class="sect">
+      <h2 data-t="findHead"></h2>
+      <label class="field"><span data-t="find"></span><input type="text" id="find" spellcheck="false" autocomplete="off"></label>
+      <label class="field"><span data-t="replace"></span><input type="text" id="replace" spellcheck="false" autocomplete="off"></label>
+      <label class="check"><input type="checkbox" id="regex"><span data-t="regex"></span></label>
+      <label class="check"><input type="checkbox" id="matchCase"><span data-t="matchCase"></span></label>
+      <label class="check"><input type="checkbox" id="withExt"><span data-t="withExt"></span></label>
+      <p class="err" id="regexErr" hidden></p>
+    </div>
+    <div class="sect">
+      <h2 data-t="nameHead"></h2>
+      <label class="field"><input type="text" id="template" spellcheck="false" autocomplete="off" aria-label="Template"></label>
+      <div class="tokens" id="tokens">
+        <button data-token="{name}">{name}</button><button data-token="{n}">{n}</button><button data-token="{date}">{date}</button>
+        <button data-token="{modified}">{modified}</button><button data-token="{folder}">{folder}</button>
+      </div>
+      <p class="hint" data-t="tokensHelp"></p>
+      <div class="row3" style="margin-top:10px">
+        <label class="field"><span data-t="start"></span><input type="number" id="start" min="0"></label>
+        <label class="field"><span data-t="step"></span><input type="number" id="step" min="1"></label>
+        <label class="field"><span data-t="digits"></span><input type="number" id="digits" min="1" max="9"></label>
+      </div>
+      <label class="field"><span data-t="dateFormat"></span>
+        <select id="dateFormat">
+          <option value="YYYY-MM-DD">2026-12-17</option>
+          <option value="YYYYMMDD">20261217</option>
+          <option value="YYYY-MM-DD HH.mm.ss">2026-12-17 14.30.05</option>
+          <option value="YYYYMMDD_HHmmss">20261217_143005</option>
+          <option value="YYYY-MM">2026-12</option>
+        </select>
+      </label>
+    </div>
+    <div class="sect">
+      <h2 data-t="caseHead"></h2>
+      <div class="row2">
+        <label class="field"><span data-t="nameCase"></span>
+          <select id="nameCase"><option value="" data-t="caseKeep"></option><option value="lower">lowercase</option><option value="upper">UPPERCASE</option><option value="title">Title Case</option></select>
+        </label>
+        <label class="field"><span data-t="extCase"></span>
+          <select id="extCase"><option value="" data-t="caseKeep"></option><option value="lower">.jpg</option><option value="upper">.JPG</option></select>
+        </label>
+      </div>
+    </div>
+    <div class="sect">
+      <h2 data-t="orderHead"></h2>
+      <label class="field">
+        <select id="order" aria-label="Order">
+          <option value="added" data-t="orderAdded"></option>
+          <option value="name" data-t="orderName"></option>
+          <option value="date" data-t="orderDate"></option>
+          <option value="modified" data-t="orderModified"></option>
+          <option value="size" data-t="orderSize"></option>
+        </select>
+      </label>
+      <button class="btn quiet" id="resetRules" data-t="resetRules" style="margin-top:6px"></button>
+    </div>
+  </section>
+
+  <section class="card" id="listCard">
+    <div class="bar">
+      <span id="summary"></span>
+      <button class="btn quiet" id="clearList" data-t="clearList"></button>
+      <button class="btn primary" id="rename" disabled></button>
+    </div>
+    <div class="empty" id="empty">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 15h5M8 18h8"/></svg>
+      <b data-t="emptyTitle"></b>
+      <span data-t="emptyText"></span>
+    </div>
+    <div class="scroll" id="scroll" hidden>
+      <table>
+        <colgroup><col class="c-on"><col><col><col class="c-x"></colgroup>
+        <thead><tr><th class="on"><input type="checkbox" id="allOn" aria-label="All"></th><th data-t="colOld"></th><th data-t="colNew"></th><th></th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+      <div class="more" id="more" hidden></div>
+    </div>
+    <div class="dropzone" data-t="dropHere"></div>
+  </section>
 </main>
+
+<div id="toast" hidden></div>
+
+<div class="overlay" id="settings" hidden>
+  <div class="dialog" role="dialog" aria-labelledby="setTitle">
+    <h2 id="setTitle" data-t="settings"></h2>
+    <label class="field"><span data-t="language"></span>
+      <select id="lang">
+        <option value="auto" data-t="langAuto"></option>
+        <option value="en">English</option>
+        <option value="zh-TW">繁體中文</option>
+      </select>
+    </label>
+    <label class="check"><input type="checkbox" id="subfolders"><span data-t="subfolders"></span></label>
+    <p class="hint" data-t="sendToHelp" style="margin-top:12px"></p>
+    <div class="dfoot">
+      <span class="about" id="about"></span>
+      <button class="btn primary" id="done" data-t="done"></button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="confirm" hidden>
+  <div class="dialog confirm" role="alertdialog" aria-labelledby="confirmText">
+    <p id="confirmText"></p>
+    <div class="dfoot">
+      <button class="btn" id="confirmNo" data-t="cancel"></button>
+      <button class="btn primary" id="confirmYes"></button>
+    </div>
+  </div>
+</div>
+
 <script>
 'use strict';
 // ---------- core (pure: no DOM) ----------
 // tests/core.test.js runs this part (from the line above to the "page" line): keep it free of the
 // DOM and of chrome.webview. Don't change the two marker lines.
 const WORDS = {
-  en: { appName: 'Batch Rename', langAuto: 'Same as Windows', hello: 'Hello from {1}', startHere: 'Your app starts here: edit src/ui.html.' },
-  'zh-TW': { appName: '批次改檔名', langAuto: '跟隨 Windows', hello: '{1}，你好', startHere: '從這裡開始：編輯 src/ui.html。' },
+  en: {
+    appName: 'Batch Rename', langAuto: 'Same as Windows', settings: 'Settings',
+    addFiles: 'Add files', addFolders: 'Add folders', undo: 'Undo', undoTip: 'Undo the last rename',
+    findHead: 'Find and replace', find: 'Find', replace: 'Replace with', regex: 'Regular expression', matchCase: 'Match case',
+    withExt: 'Include the extension', badRegex: 'This regular expression has a mistake: {1}',
+    nameHead: 'New name', tokensHelp: '{name} the name after Find and replace, {n} a number, {date} when a photo was taken (or else last changed), {modified} when the file was last changed, {folder} its folder.',
+    start: 'Start at', step: 'Step', digits: 'Digits', dateFormat: 'Date format',
+    caseHead: 'Case', nameCase: 'Name', extCase: 'Extension', caseKeep: 'As it is',
+    orderHead: 'Order (for numbering)', orderAdded: 'As added', orderName: 'By name', orderDate: 'By photo date',
+    orderModified: 'By date changed', orderSize: 'By size', resetRules: 'Reset all rules',
+    clearList: 'Clear list', renameN: 'Rename {1} files', renameOne: 'Rename 1 file', renameNone: 'Rename',
+    summary: '{1} files', summaryOne: '1 file', willChange: '{1} to rename', problems: '{1} problems', problemOne: '1 problem',
+    colOld: 'Current name', colNew: 'New name', more: '…and {1} more (all of them are renamed).',
+    emptyTitle: 'Drop files or folders here', emptyText: 'Or use Add files and Add folders. Nothing changes until you press Rename.',
+    dropHere: 'Drop to add', remove: 'Remove from the list',
+    st_same: 'Unchanged', st_dup: 'Another file here gets this name too', st_exists: 'A file with this name is already in the folder',
+    st_empty: 'The name is empty', st_chars: 'A name can\'t contain \\ / : * ? " < > |', st_end: 'A name can\'t end with a space or a dot',
+    st_reserved: 'Windows keeps this name for itself', st_long: 'The name is too long', st_off: 'Left out',
+    err_exists: 'A file with this name appeared in the folder', err_missing: 'The file is gone', err_denied: 'Access denied',
+    err_inUse: 'Another app is using the file', err_invalid: 'Windows won\'t take this name', err_dup: 'Another file got this name',
+    err_other: 'Couldn\'t rename it ({1})',
+    renamed: 'Renamed {1} files.', renamedOne: 'Renamed 1 file.', failed: '{1} couldn\'t be renamed: see the list.',
+    undone: 'Took back {1} renames.', undoneOne: 'Took back 1 rename.', undoFailed: '{1} couldn\'t be taken back; Undo can try again.',
+    undoNone: 'Nothing to undo.', undoAsk: 'Take back the last rename ({1} files)?', undoYes: 'Undo',
+    capped: 'Only the first 20000 files were added.', added: 'Added {1} files.', addedOne: 'Added 1 file.', addedNone: 'No new files.',
+    language: 'Language', subfolders: 'Adding a folder adds the files in its subfolders too',
+    sendToHelp: 'Tip: put a shortcut to this app in the Send to folder (shell:sendto) to send files to it from File Explorer.',
+    done: 'Done', cancel: 'Cancel', about: 'Version {1} · MIT license',
+  },
+  'zh-TW': {
+    appName: '批次改檔名', langAuto: '跟隨 Windows', settings: '設定',
+    addFiles: '加入檔案', addFolders: '加入資料夾', undo: '復原', undoTip: '復原上一次的改名',
+    findHead: '尋找與取代', find: '尋找', replace: '取代為', regex: '正規表示式', matchCase: '大小寫須相符',
+    withExt: '包含副檔名', badRegex: '正規表示式有誤：{1}',
+    nameHead: '新檔名', tokensHelp: '{name} 尋找取代後的檔名，{n} 編號，{date} 照片拍攝日期（沒有就用修改日期），{modified} 檔案修改日期，{folder} 所在資料夾名稱。',
+    start: '起始', step: '間隔', digits: '位數', dateFormat: '日期格式',
+    caseHead: '大小寫', nameCase: '檔名', extCase: '副檔名', caseKeep: '不變',
+    orderHead: '順序（編號用）', orderAdded: '加入的順序', orderName: '依檔名', orderDate: '依拍攝日期',
+    orderModified: '依修改日期', orderSize: '依大小', resetRules: '重設所有規則',
+    clearList: '清空清單', renameN: '改名 {1} 個檔案', renameOne: '改名 1 個檔案', renameNone: '改名',
+    summary: '{1} 個檔案', summaryOne: '1 個檔案', willChange: '{1} 個要改', problems: '{1} 個問題', problemOne: '1 個問題',
+    colOld: '目前檔名', colNew: '新檔名', more: '……還有 {1} 個（全部都會改名）。',
+    emptyTitle: '把檔案或資料夾拖到這裡', emptyText: '或用「加入檔案」「加入資料夾」。按下「改名」之前不會動到任何檔案。',
+    dropHere: '放開以加入', remove: '從清單移除',
+    st_same: '不變', st_dup: '這裡另一個檔案也會改成這個名稱', st_exists: '資料夾裡已經有這個名稱的檔案',
+    st_empty: '檔名是空的', st_chars: '檔名不能包含 \\ / : * ? " < > |', st_end: '檔名不能以空格或句點結尾',
+    st_reserved: 'Windows 保留了這個名稱', st_long: '檔名太長', st_off: '不改',
+    err_exists: '資料夾裡出現了同名檔案', err_missing: '檔案已不在', err_denied: '沒有權限',
+    err_inUse: '檔案正被其他程式使用', err_invalid: 'Windows 不接受這個名稱', err_dup: '另一個檔案已改成這個名稱',
+    err_other: '無法改名（{1}）',
+    renamed: '已改名 {1} 個檔案。', renamedOne: '已改名 1 個檔案。', failed: '{1} 個無法改名，請看清單。',
+    undone: '已復原 {1} 個檔名。', undoneOne: '已復原 1 個檔名。', undoFailed: '{1} 個無法復原，可以再按一次復原。',
+    undoNone: '沒有可以復原的改名。', undoAsk: '要復原上一次的改名（{1} 個檔案）嗎？', undoYes: '復原',
+    capped: '只加入了前 20000 個檔案。', added: '已加入 {1} 個檔案。', addedOne: '已加入 1 個檔案。', addedNone: '沒有新的檔案。',
+    language: '語言', subfolders: '加入資料夾時也加入子資料夾裡的檔案',
+    sendToHelp: '小技巧：把這個程式的捷徑放進「傳送到」資料夾（shell:sendto），就能在檔案總管把檔案傳送過來。',
+    done: '完成', cancel: '取消', about: '版本 {1} · MIT 授權',
+  },
 };
 let lang = 'en';
 function setLanguage(l) { lang = Object.prototype.hasOwnProperty.call(WORDS, l) ? l : 'en'; }
@@ -63,38 +325,391 @@ function tr(key, ...args) {
   if (s === undefined) return key;
   return s.replace(/\{(\d)\}/g, (m, i) => (args[i - 1] === undefined ? m : String(args[i - 1])));
 }
+function count(n, one, many) { return n === 1 ? tr(one) : tr(many, n); }
+
+const DEFAULT_RULES = { find: '', replace: '', regex: false, matchCase: false, withExt: false, template: '{name}',
+  start: 1, step: 1, digits: 3, dateFormat: 'YYYY-MM-DD', nameCase: '', extCase: '', order: 'added' };
+
+// Rules as kept in state.json: anything missing or wrong gets the default.
+function cleanRules(o) {
+  const r = { ...DEFAULT_RULES };
+  if (!o || typeof o !== 'object') return r;
+  for (const k of ['find', 'replace', 'template']) if (typeof o[k] === 'string') r[k] = o[k].slice(0, 500);
+  for (const k of ['regex', 'matchCase', 'withExt']) if (typeof o[k] === 'boolean') r[k] = o[k];
+  for (const [k, lo, hi] of [['start', 0, 999999], ['step', 1, 9999], ['digits', 1, 9]])
+    if (Number.isInteger(o[k])) r[k] = Math.min(hi, Math.max(lo, o[k]));
+  if (['YYYY-MM-DD', 'YYYYMMDD', 'YYYY-MM-DD HH.mm.ss', 'YYYYMMDD_HHmmss', 'YYYY-MM'].includes(o.dateFormat)) r.dateFormat = o.dateFormat;
+  if (['', 'lower', 'upper', 'title'].includes(o.nameCase)) r.nameCase = o.nameCase;
+  if (['', 'lower', 'upper'].includes(o.extCase)) r.extCase = o.extCase;
+  if (['added', 'name', 'date', 'modified', 'size'].includes(o.order)) r.order = o.order;
+  if (r.template === '') r.template = '{name}';
+  return r;
+}
+
+// "photo.final.JPG" -> ["photo.final", ".JPG"]; a name that starts with its only dot has no extension.
+function splitName(name) {
+  const dot = name.lastIndexOf('.');
+  return dot > 0 ? [name.slice(0, dot), name.slice(dot)] : [name, ''];
+}
+
+// Find and replace in `text`: every match. { text } or { error } (a regular expression that doesn't
+// compile).
+function findReplace(text, r) {
+  if (!r.find) return { text };
+  if (r.regex) {
+    let re;
+    try { re = new RegExp(r.find, r.matchCase ? 'gu' : 'giu'); } catch (e) { return { text, error: e.message }; }
+    return { text: text.replace(re, r.replace) };
+  }
+  const esc = r.find.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return { text: text.replace(new RegExp(esc, r.matchCase ? 'g' : 'gi'), () => r.replace) };
+}
+
+// "2026-12-17 14:30:05" in one of the date formats; "" for no date.
+function formatDate(stamp, fmt) {
+  const m = /^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2}):(\d{2})$/.exec(stamp || '');
+  if (!m) return '';
+  const [, Y, M, D, h, mi, s] = m;
+  return { 'YYYY-MM-DD': `${Y}-${M}-${D}`, 'YYYYMMDD': `${Y}${M}${D}`, 'YYYY-MM-DD HH.mm.ss': `${Y}-${M}-${D} ${h}.${mi}.${s}`,
+    'YYYYMMDD_HHmmss': `${Y}${M}${D}_${h}${mi}${s}`, 'YYYY-MM': `${Y}-${M}` }[fmt] || `${Y}-${M}-${D}`;
+}
+
+function changeCase(s, mode) {
+  if (mode === 'lower') return s.toLowerCase();
+  if (mode === 'upper') return s.toUpperCase();
+  if (mode === 'title') return s.toLowerCase().replace(/(^|[\s_\-.(\[])(\p{L})/gu, (m, a, b) => a + b.toUpperCase());
+  return s;
+}
+
+function lastFolder(folder) { const parts = folder.split(/[\\/]/).filter(Boolean); return parts.length ? parts[parts.length - 1].replace(/:$/, '') : ''; }
+
+// The new name of `f`, the `i`th file renamed (counting from 0). { name } or { error }.
+function newName(f, i, r) {
+  const [base, ext] = r.withExt ? [f.name, ''] : splitName(f.name);
+  const found = findReplace(base, r);
+  if (found.error) return { name: f.name, error: found.error };
+  const n = String(r.start + i * r.step).padStart(r.digits, '0');
+  let name = r.template.replace(/\{(name|n|date|modified|folder)\}/g, (m, k) =>
+    k === 'name' ? found.text : k === 'n' ? n : k === 'date' ? formatDate(f.taken || f.modified, r.dateFormat)
+      : k === 'modified' ? formatDate(f.modified, r.dateFormat) : lastFolder(f.folder));
+  let e = ext;
+  if (r.withExt) {
+    [name, e] = splitName(name);
+  }
+  name = changeCase(name, r.nameCase);
+  e = r.extCase === 'lower' ? e.toLowerCase() : r.extCase === 'upper' ? e.toUpperCase() : e;
+  return { name: name + e };
+}
+
+// As core.h's NameProblem: why Windows won't take the name, or ''.
+function nameProblem(name) {
+  if (!name) return 'empty';
+  if (name.length > 255) return 'long';
+  if (/[\x00-\x1f<>:"/\\|?*]/.test(name)) return 'chars';
+  if (/[ .]$/.test(name)) return 'end';
+  const stem = name.split('.')[0].replace(/ +$/, '').toUpperCase();
+  if (/^(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])$/.test(stem)) return 'reserved';
+  return '';
+}
+
+function key(s) { return s.toLowerCase(); }  // names compared as Windows does, near enough
+
+// The files in the order numbers are given out.
+function sortFiles(files, order) {
+  const list = files.slice();
+  const by = {
+    name: (a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' }),
+    date: (a, b) => (a.taken || a.modified).localeCompare(b.taken || b.modified),
+    modified: (a, b) => a.modified.localeCompare(b.modified),
+    size: (a, b) => a.size - b.size,
+  }[order];
+  if (by) list.sort((a, b) => by(a, b) || a.name.localeCompare(b.name, undefined, { numeric: true }));
+  return list;
+}
+
+// What happens to each file: [{ f, name, status, why }] in `files`' order (already sorted).
+// status: 'ok' (renamed), 'same', 'off' (left out), 'dup', 'exists', 'bad' (why: the name's
+// problem) or 'error' (the rules; why: the message). siblings: { folder key: Set of name keys }.
+// A file that won't be renamed keeps its name, which may in turn stop another: so it goes round
+// until nothing changes.
+function preview(files, r, siblings) {
+  let i = 0;
+  const rows = files.map(f => {
+    if (!f.on) return { f, name: f.name, status: 'off' };
+    const n = newName(f, i++, r);
+    if (n.error) return { f, name: f.name, status: 'error', why: n.error };
+    if (n.name === f.name) return { f, name: n.name, status: 'same' };
+    const problem = nameProblem(n.name);
+    return problem ? { f, name: n.name, status: 'bad', why: problem } : { f, name: n.name, status: 'ok' };
+  });
+  for (let pass = 0; pass < 50; pass++) {
+    // Folder by folder: how many files end up with each name, and which file has each name now.
+    const ends = new Map(), now = new Map();
+    for (const row of rows) {
+      const fk = key(row.f.folder), at = key(row.status === 'ok' ? row.name : row.f.name);
+      if (!ends.has(fk)) { ends.set(fk, new Map()); now.set(fk, new Map()); }
+      ends.get(fk).set(at, (ends.get(fk).get(at) || 0) + 1);
+      now.get(fk).set(key(row.f.name), row);
+    }
+    let changed = false;
+    for (const row of rows) {
+      if (row.status !== 'ok') continue;
+      const fk = key(row.f.folder), at = key(row.name);
+      if (ends.get(fk).get(at) > 1) { row.status = 'dup'; changed = true; continue; }
+      if (now.get(fk).has(at)) continue;  // a file of the list has the name now and gives it up (or it's this one)
+      const there = siblings[fk];
+      if (there && there.has(at)) { row.status = 'exists'; changed = true; }
+    }
+    if (!changed) break;
+  }
+  return rows;
+}
+
+// Adds `more` to `files`, skipping paths already there. Returns the new list and how many were new.
+function mergeFiles(files, more) {
+  const have = new Set(files.map(f => key(f.path)));
+  const out = files.slice();
+  let added = 0;
+  for (const f of more) {
+    if (have.has(key(f.path))) continue;
+    have.add(key(f.path));
+    out.push({ ...f, on: true });
+    added++;
+  }
+  return { files: out, added };
+}
+
+// After a rename or an undo: the files that moved get their new path and name.
+function applyMoves(files, results) {
+  const moved = new Map();
+  for (const r of results) if (!r.error) moved.set(key(r.from), r.to);
+  return files.map(f => {
+    const to = moved.get(key(f.path));
+    if (!to) return f;
+    const slash = Math.max(to.lastIndexOf('\\'), to.lastIndexOf('/'));
+    return { ...f, path: to, name: to.slice(slash + 1) };
+  });
+}
 
 // ---------- page ----------
 const $ = id => document.getElementById(id);
 const host = window.chrome && window.chrome.webview;
-let B = null;  // the app's boot message
+const MAX_ROWS = 1000;  // rows drawn; the rest are renamed all the same
+let B = null;           // the app's boot message
+let R = { ...DEFAULT_RULES };
+let files = [];         // { path, folder, name, size, modified, taken, on }
+let siblings = {};      // folder key -> Set of name keys
+let rows = [];          // the preview
+let failures = new Map();  // path key -> the error of the last rename, until the rules change
+let toastTimer = 0, saveTimer = 0, afterConfirm = null, dragDepth = 0;
 
+// Without the app (a browser, headless screenshots): answers as main.cpp would.
 function send(m) {
   if (host) host.postMessage(m);
-  else if (m === 'ready') setTimeout(() => receive({ t: 'boot', lang: 'auto', ui: /^zh/i.test(navigator.language) ? 'zh-TW' : 'en', version: '0.0.0' }), 0);
+  else if (m === 'ready') setTimeout(() => receive({ t: 'boot', lang: 'auto', ui: /^zh/i.test(navigator.language) ? 'zh-TW' : 'en', version: '0.0.0',
+    subfolders: false, test: true, undo: 0, state: '' }), 0);
+}
+
+function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+
+function toast(text, bad) {
+  const t = $('toast');
+  t.textContent = text;
+  t.classList.toggle('bad', !!bad);
+  t.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.hidden = true; }, 3600);
+}
+
+function save() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => send('save:' + JSON.stringify({ rules: R })), 400);
 }
 
 function applyLanguage() {
   document.documentElement.lang = lang;
   document.title = tr('appName');
   document.querySelectorAll('[data-t]').forEach(e => { e.textContent = tr(e.dataset.t); });
-  $('hello').textContent = tr('hello', tr('appName'));
+  document.querySelectorAll('[data-tip]').forEach(e => { e.title = tr(e.dataset.tip); e.setAttribute('aria-label', tr(e.dataset.tip)); });
+  $('about').textContent = tr('about', B.version);
+  render();
+}
+
+function fillRules() {
+  for (const k of ['find', 'replace', 'template', 'start', 'step', 'digits', 'dateFormat', 'nameCase', 'extCase', 'order']) $(k).value = R[k];
+  for (const k of ['regex', 'matchCase', 'withExt']) $(k).checked = R[k];
+}
+
+function readRules() {
+  const num = (id, lo, hi, d) => { const v = Math.round(Number($(id).value)); return Number.isFinite(v) && $(id).value !== '' ? Math.min(hi, Math.max(lo, v)) : d; };
+  R = cleanRules({
+    find: $('find').value, replace: $('replace').value, regex: $('regex').checked, matchCase: $('matchCase').checked,
+    withExt: $('withExt').checked, template: $('template').value, start: num('start', 0, 999999, 1), step: num('step', 1, 9999, 1),
+    digits: num('digits', 1, 9, 3), dateFormat: $('dateFormat').value, nameCase: $('nameCase').value, extCase: $('extCase').value,
+    order: $('order').value,
+  });
+  failures.clear();
+  save();
+  render();
+}
+
+function render() {
+  const sorted = sortFiles(files, R.order);
+  rows = preview(sorted, R, siblings);
+  const error = rows.find(r => r.status === 'error');
+  $('regexErr').hidden = !error;
+  if (error) $('regexErr').textContent = tr('badRegex', error.why);
+  $('find').classList.toggle('bad', !!error);
+
+  const change = rows.filter(r => r.status === 'ok').length;
+  const problems = rows.filter(r => r.status === 'dup' || r.status === 'exists' || r.status === 'bad').length;
+  $('summary').innerHTML = files.length ? `<b>${esc(count(files.length, 'summaryOne', 'summary'))}</b> · ${esc(tr('willChange', change))}` +
+    (problems ? ` · <span class="bad">${esc(count(problems, 'problemOne', 'problems'))}</span>` : '') : '';
+  $('rename').textContent = change === 1 ? tr('renameOne') : change ? tr('renameN', change) : tr('renameNone');
+  $('rename').disabled = !change || !!error;
+  $('clearList').hidden = !files.length;
+  $('undo').disabled = !B || !B.undo;
+  $('empty').hidden = files.length > 0;
+  $('scroll').hidden = files.length === 0;
+  $('allOn').checked = files.length > 0 && files.every(f => f.on);
+  $('allOn').indeterminate = files.some(f => f.on) && !files.every(f => f.on);
+
+  const shown = rows.slice(0, MAX_ROWS);
+  $('rows').innerHTML = shown.map(r => {
+    const fail = failures.get(key(r.f.path));
+    const cls = r.status === 'ok' ? '' : r.status === 'same' ? 'same' : r.status === 'off' ? 'off' : 'bad';
+    const why = fail ? (WORDS.en['err_' + fail] ? tr('err_' + fail) : tr('err_other', fail))
+      : r.status === 'bad' ? tr('st_' + r.why) : r.status === 'dup' ? tr('st_dup') : r.status === 'exists' ? tr('st_exists')
+      : r.status === 'same' ? tr('st_same') : r.status === 'off' ? tr('st_off') : r.status === 'error' ? '' : '';
+    return `<tr class="${fail ? 'bad' : cls}" data-path="${esc(r.f.path)}">` +
+      `<td class="on"><input type="checkbox"${r.f.on ? ' checked' : ''} aria-label="${esc(r.f.name)}"></td>` +
+      `<td class="old" title="${esc(r.f.path)}">${esc(r.f.name)}<span class="folder">${esc(r.f.folder)}</span></td>` +
+      `<td class="new" title="${esc(r.name)}">${esc(r.name)}${why ? `<span class="why">${esc(why)}</span>` : ''}</td>` +
+      `<td class="x"><button data-remove title="${esc(tr('remove'))}" aria-label="${esc(tr('remove'))}"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></td></tr>`;
+  }).join('');
+  $('more').hidden = rows.length <= MAX_ROWS;
+  $('more').textContent = tr('more', rows.length - MAX_ROWS);
+}
+
+function setSiblings(map) {
+  for (const [folder, names] of Object.entries(map || {})) siblings[key(folder)] = new Set(names.map(key));
+}
+
+function onResults(m, undo) {
+  B.undo = m.undo;
+  setSiblings(m.siblings);
+  files = applyMoves(files, m.results);
+  failures.clear();
+  const ok = m.results.filter(r => !r.error).length;
+  const bad = m.results.filter(r => r.error && r.error !== 'same');
+  for (const r of bad) failures.set(key(r.from), r.error);
+  if (undo) toast(!m.results.length ? tr('undoNone') : bad.length ? tr('undoFailed', bad.length) : count(ok, 'undoneOne', 'undone'), bad.length > 0);
+  else toast(count(ok, 'renamedOne', 'renamed') + (bad.length ? ' ' + tr('failed', bad.length) : ''), bad.length > 0);
+  render();
+}
+
+function openSettings() {
+  $('lang').value = B.lang;
+  $('subfolders').checked = B.subfolders;
+  $('settings').hidden = false;
+  $('done').focus();
+}
+
+function closeDialogs() {
+  $('settings').hidden = true;
+  $('confirm').hidden = true;
+  afterConfirm = null;
 }
 
 function receive(m) {
   if (m.t === 'boot') {
+    const first = !B;
     B = m;
+    if (first) {
+      let saved = null;
+      try { saved = JSON.parse(m.state); } catch (e) { saved = null; }
+      R = cleanRules(saved && saved.rules);
+      fillRules();
+    }
     setLanguage(m.ui);
-    $('lang').value = m.lang;
     applyLanguage();
     document.body.classList.remove('loading');
+  } else if (m.t === 'added') {
+    setSiblings(m.siblings);
+    const before = files.length;
+    const merged = mergeFiles(files, m.files);
+    files = merged.files;
+    render();
+    toast(m.capped ? tr('capped') : merged.added ? count(merged.added, 'addedOne', 'added') : tr('addedNone'), m.capped);
+    if (before === 0 && files.length) $('scroll').scrollTop = 0;
+  } else if (m.t === 'renamed') {
+    onResults(m, false);
+  } else if (m.t === 'undone') {
+    onResults(m, true);
+  } else if (m.t === 'siblings') {
+    setSiblings(m.siblings);
+    render();
   }
 }
 
+// ---- events ----
+$('addFiles').onclick = () => send('addFiles');
+$('addFolders').onclick = () => send('addFolders');
+$('clearList').onclick = () => { files = []; failures.clear(); render(); };
+$('rename').onclick = () => {
+  const pairs = rows.filter(r => r.status === 'ok').map(r => [r.f.path, r.name]);
+  if (pairs.length) send('rename:' + JSON.stringify(pairs));
+};
+$('undo').onclick = () => {
+  afterConfirm = () => send('undo');
+  $('confirmText').textContent = tr('undoAsk', B.undo);
+  $('confirmYes').textContent = tr('undoYes');
+  $('confirm').hidden = false;
+  $('confirmNo').focus();
+};
+for (const id of ['find', 'replace', 'template', 'start', 'step', 'digits']) $(id).oninput = readRules;
+for (const id of ['regex', 'matchCase', 'withExt', 'dateFormat', 'nameCase', 'extCase', 'order']) $(id).onchange = readRules;
+$('tokens').onclick = e => {
+  const b = e.target.closest('[data-token]');
+  if (!b) return;
+  const t = $('template'), s = t.selectionStart ?? t.value.length, en = t.selectionEnd ?? t.value.length;
+  t.value = t.value.slice(0, s) + b.dataset.token + t.value.slice(en);
+  t.focus();
+  t.setSelectionRange(s + b.dataset.token.length, s + b.dataset.token.length);
+  readRules();
+};
+$('resetRules').onclick = () => { R = { ...DEFAULT_RULES }; fillRules(); readRules(); };
+$('rows').onclick = e => {
+  const tr_ = e.target.closest('tr[data-path]');
+  if (!tr_) return;
+  const k = key(tr_.dataset.path);
+  if (e.target.closest('[data-remove]')) { files = files.filter(f => key(f.path) !== k); render(); return; }
+  if (e.target.type === 'checkbox') { files = files.map(f => key(f.path) === k ? { ...f, on: e.target.checked } : f); render(); }
+};
+$('allOn').onchange = () => { const on = $('allOn').checked; files = files.map(f => ({ ...f, on })); render(); };
+$('openSettings').onclick = openSettings;
+$('done').onclick = closeDialogs;
 $('lang').onchange = () => send('lang:' + $('lang').value);
-document.addEventListener('keydown', e => { if (e.key === 'F5' || (e.ctrlKey && /^[rpfgu]$/i.test(e.key))) e.preventDefault(); });
-document.addEventListener('dragover', e => e.preventDefault());
-document.addEventListener('drop', e => e.preventDefault());
+$('subfolders').onchange = () => send('subfolders:' + ($('subfolders').checked ? '1' : '0'));
+$('confirmNo').onclick = closeDialogs;
+$('confirmYes').onclick = () => { const a = afterConfirm; closeDialogs(); if (a) a(); };
+document.querySelectorAll('.overlay').forEach(o => { o.onmousedown = e => { if (e.target === o) closeDialogs(); }; });
+
+// Dropped files and folders go to main.cpp with their paths.
+document.addEventListener('dragenter', e => { if ([...e.dataTransfer.types].includes('Files')) { dragDepth++; document.body.classList.add('dragging'); } });
+document.addEventListener('dragleave', () => { if (--dragDepth <= 0) { dragDepth = 0; document.body.classList.remove('dragging'); } });
+document.addEventListener('dragover', e => { e.preventDefault(); if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy'; });
+document.addEventListener('drop', e => {
+  e.preventDefault();
+  dragDepth = 0;
+  document.body.classList.remove('dragging');
+  const list = e.dataTransfer ? [...e.dataTransfer.files] : [];
+  if (list.length && host && host.postMessageWithAdditionalObjects) host.postMessageWithAdditionalObjects('drop', list);
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && (!$('settings').hidden || !$('confirm').hidden)) { closeDialogs(); e.preventDefault(); return; }
+  if (e.key === 'F5' || (e.ctrlKey && /^[rpfgu]$/i.test(e.key))) e.preventDefault();
+});
 if (host) host.addEventListener('message', e => receive(e.data));
 send('ready');
 </script>
