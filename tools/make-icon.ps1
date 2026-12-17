@@ -1,4 +1,4 @@
-# Draws res\app.ico: a rounded square in the app's colors with a white ring, as PNG images from 16 to 256 px.
+# Draws res\app.ico: a rounded square in the app's colors with a white text box and cursor, as PNG images from 16 to 256 px.
 # Rerun after changing the design, then rebuild.
 #   powershell -ExecutionPolicy Bypass -File tools\make-icon.ps1
 # ASCII-only on purpose: PowerShell 5.1 reads a BOM-less .ps1 as the ANSI codepage.
@@ -32,10 +32,26 @@ foreach ($s in $sizes) {
     $fill = New-Object System.Drawing.Drawing2D.LinearGradientBrush $rect, $top, $bottom, ([single]60)
     $g.FillPath($fill, $path)
 
-    # A white ring: replace it with the app's own sign.
-    $pen = New-Object System.Drawing.Pen ([System.Drawing.Color]::White), ([single]($w * 0.11))
-    $k = $w * 0.24
-    $g.DrawEllipse($pen, $w * 0.5 - $k, $w * 0.5 - $k, 2 * $k, 2 * $k)
+    # A name being edited: a text box with text in it and a text cursor (an I-beam) after it.
+    $pen = New-Object System.Drawing.Pen ([System.Drawing.Color]::White), ([single][math]::Max(1.0, $w * 0.075))
+    $pen.LineJoin = [System.Drawing.Drawing2D.LineJoin]::Round
+    $box = New-Object System.Drawing.Drawing2D.GraphicsPath
+    $bx = $w * 0.14; $by = $w * 0.33; $bw = $w * 0.72; $bh = $w * 0.34; $br = $w * 0.08
+    $box.AddArc($bx, $by, 2 * $br, 2 * $br, 180, 90)
+    $box.AddArc($bx + $bw - 2 * $br, $by, 2 * $br, 2 * $br, 270, 90)
+    $box.AddArc($bx + $bw - 2 * $br, $by + $bh - 2 * $br, 2 * $br, 2 * $br, 0, 90)
+    $box.AddArc($bx, $by + $bh - 2 * $br, 2 * $br, 2 * $br, 90, 90)
+    $box.CloseFigure()
+    $g.DrawPath($pen, $box)
+    $g.FillRectangle([System.Drawing.Brushes]::White, $w * 0.25, $w * 0.45, $w * 0.30, $w * 0.10)
+    $beam = New-Object System.Drawing.Pen ([System.Drawing.Color]::White), ([single][math]::Max(1.0, $w * 0.07))
+    $beam.StartCap = [System.Drawing.Drawing2D.LineCap]::Round
+    $beam.EndCap = [System.Drawing.Drawing2D.LineCap]::Round
+    $g.DrawLine($beam, (P 0.66 0.22), (P 0.66 0.78))
+    $g.DrawLine($beam, (P 0.59 0.22), (P 0.73 0.22))
+    $g.DrawLine($beam, (P 0.59 0.78), (P 0.73 0.78))
+    $beam.Dispose()
+    $pen.Dispose()
 
     $g.Dispose()
     $ms = New-Object System.IO.MemoryStream
